@@ -8,13 +8,14 @@
   "files": [
     "sapi",
     "scripts",
+    "test",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "build": "echo 'no build step; esbuild is run by sfmc mod build'",
     "typecheck": "tsc --noEmit -p sapi/tsconfig.json",
-    "test": "node --test --import tsx test/*.test.ts"
+    "test": "node --test --import tsx/esm test/*.test.ts"
   },
   "devDependencies": {
     "@sfmc-bds/sdk": "^0.2.0-beta.5",
