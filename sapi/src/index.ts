@@ -1,16 +1,14 @@
 /**
- * @sfmc-bds/module-example — 示例模块
- * 由 sfmc-module-template 生成；运行 `node scripts/rename.mjs <kebab-id> [--name "..."]` 改名。
+ * @CHANGE_ME/sfmc-module-example — 示例模块
+ * 由 sfmc-module-template 生成；运行 `node scripts/rename.mjs <kebab-id> --scope <user>` 改名。
  *
  * 黄金路径：
- *   1) node scripts/rename.mjs my-feature --name "我的功能"
- *   2) npm install
- *   3) npm run typecheck
- *   4) （在主仓）sfmc mod install --from local --link
- *   5) sfmc mod enable <id> && sfmc mod reload
- *   6) sfmc mod watch   # 改源码即 rebuild + reload
- *   7) sfmc mod test    # node --test + @sfmc-bds/sdk/testing
- *   8) sfmc mod publish # 保姆式发布：登录引导 + bump + npm publish + 薄 index PR
+ *   1) node scripts/rename.mjs my-feature --scope <user> --name "我的功能"
+ *   2) npm install && npm run typecheck
+ *   3) （主仓）sfmc mod install my-feature --from dir:<本仓> --link
+ *   4) sfmc mod enable my-feature && sfmc mod reload
+ *   5) sfmc mod watch
+ *   6) sfmc mod publish
  */
 
 import { ModuleRegistry } from "@sfmc-bds/sdk/module-loader";

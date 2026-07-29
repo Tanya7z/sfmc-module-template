@@ -1,9 +1,8 @@
 {
-  "name": "@sfmc-bds/module-example",
+  "name": "@CHANGE_ME/sfmc-module-example",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "SFMC module skeleton — rename to your own module id with `node scripts/rename.mjs <id>`.",
+  "description": "SFMC module skeleton — rename with `node scripts/rename.mjs <id> --scope <npm-user>`.",
   "main": "sapi/src/index.ts",
   "files": [
     "sapi",
