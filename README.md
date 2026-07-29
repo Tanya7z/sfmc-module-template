@@ -30,17 +30,32 @@ npm test
 
 ## 发布（无需懂 npm）
 
+**方式 A · 本机 CLI（开发期最常用）**
+
 ```bash
-sfmc mod publish --dry-run   # 预检
-sfmc mod publish --bump patch
-sfmc mod publish             # 自动登录引导 + bump + npm publish + 薄 index PR
+sfmc mod publish --dry-run   # 预检：manifest + files + tarball 清单
+sfmc mod publish --bump patch # bump + publish
+sfmc mod publish --gh-push   # 加开薄 index PR（默认 dry-run）
 ```
 
 > 本机未登录 npm？CLI 给 `npm login --auth-type=web` 提示，浏览器一键授权。
 > 首次在该 scope 发包？CLI 翻译 npm 报错并给 confirm 链接。
 > 缺 2FA？CLI 提示输入 OTP。
 
-> **「无需懂 npm，跟着 CLI 走即可发布」**
+**方式 B · GitHub Actions CI（推荐给作者）**
+
+`.github/workflows/release.yml` 已配好：
+- `workflow_dispatch` 手动触发（Actions 页面选 bump level）
+- `push tags:v*.*.*` 自动触发（按 tag 名 publish）
+- 走 [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers)（OIDC，无需 NPM_TOKEN）
+- 自动跑 `npm pack` / typecheck / test
+- 发布成功后自动在 `Tanya7z/sfmc-modules` 开 PR 登记薄 index（需要 `WORKFLOW_PAT` secret）
+
+**首次配 Trusted Publishing**（只需一次）：
+1. 在 npmjs.com → 你的 package → Settings → Trusted Publishers → Add → 填 `repo` + `workflow_filename=release.yml`
+2. GitHub 仓默认有 `id-token: write` 权限，CI 自动用 OIDC publish，无需任何 secret
+
+> 「无需懂 npm，跟着 CLI 走即可发布」
 
 ## 目录结构
 
@@ -56,7 +71,9 @@ sfmc mod publish             # 自动登录引导 + bump + npm publish + 薄 ind
 │       └── index.ts          # ModuleRegistry.register
 ├── test/
 │   └── <id>.test.ts          # lifecycle smoke
-└── .github/workflows/ci.yml
+└── .github/workflows/
+    ├── ci.yml             # typecheck + test
+    └── release.yml        # bump + npm publish + 薄 index PR
 ```
 
 ## 制品格式
