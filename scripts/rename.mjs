@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/rename.mjs — 把模板里 `example` 占位符替换为你的模块 id。
+ * scripts/rename.mjs — 把模板里 example 占位符替换为你的模块 id。
  *
  * 用法：
  *   node scripts/rename.mjs <kebab-id> --scope <npmUser> [--name <显示名>]
@@ -16,6 +16,7 @@ const PLACEHOLDER_PERM = "example.use";
 const PLACEHOLDER_LOGICAL = "feature-example";
 const PLACEHOLDER_CONFIG = "example";
 const PLACEHOLDER_DISPLAY = "示例模块";
+const PLACEHOLDER_MSG = "示例模块已就绪";
 const PLACEHOLDER_PKG = "@CHANGE_ME/sfmc-module-example";
 
 function die(msg, code = 1) {
@@ -48,18 +49,22 @@ function main() {
   if (!folderId) die("用法: node scripts/rename.mjs <kebab-id> --scope <user> [--name 显示名]");
   if (!KEBAB_RE.test(folderId)) die(`id 须为小写 kebab-case（例: my-feature），收到: ${folderId}`);
   if (folderId === PLACEHOLDER_ID) die("id 不能仍为 example；请换一个。");
+  if (folderId.startsWith("feature-") || folderId.startsWith("core-")) {
+    die("id 须为短名（不含 feature-/core- 前缀），例如 area 而非 feature-area");
+  }
   if (!flags.official && !flags.scope) {
     die("社区包请传 --scope <npm用户名>；官方包请传 --official");
   }
 
   const logicalId = `feature-${folderId}`;
   const configKey = folderId.replace(/-/g, "_");
-  const perm = folderId.replace(/-/g, "_");
+  const cmdName = folderId.replace(/-/g, "_");
   const displayName = (flags.name ?? folderId).trim();
   const scope = (flags.scope ?? "").replace(/^@/, "");
   const pkgName = flags.official
     ? `@sfmc-bds/module-${folderId}`
     : `@${scope}/sfmc-module-${folderId}`;
+  const readyMsg = `${displayName}已就绪`;
 
   const replace = (file, replacer) => {
     const abs = path.join(ROOT, file);
@@ -90,22 +95,31 @@ function main() {
 
   replace("sapi/src/index.ts", (s) => {
     let r = s;
+    r = r.replaceAll(PLACEHOLDER_PKG, pkgName);
     r = r.replaceAll(`"${PLACEHOLDER_LOGICAL}"`, `"${logicalId}"`);
-    r = r.replaceAll(`"${PLACEHOLDER_PERM}"`, `"${perm}.use"`);
-    r = r.replaceAll(`"${PLACEHOLDER_ID}"`, `"${folderId}"`);
-    r = r.replaceAll(`"${PLACEHOLDER_DISPLAY}"`, `"${displayName}"`);
-    r = r.replaceAll(`@sfmc-bds/module-${PLACEHOLDER_ID}`, pkgName);
-    r = r.replaceAll(`@CHANGE_ME/sfmc-module-${PLACEHOLDER_ID}`, pkgName);
+    r = r.replaceAll(`"${PLACEHOLDER_PERM}"`, `"${cmdName}.use"`);
+    r = r.replaceAll(`"${PLACEHOLDER_ID}"`, `"${cmdName}"`);
+    r = r.replaceAll(`"${PLACEHOLDER_MSG}"`, `"${readyMsg}"`);
+    r = r.replaceAll(PLACEHOLDER_DISPLAY, displayName);
     return r;
   });
 
-  replace("README.md", (s) => s.replaceAll(PLACEHOLDER_ID, folderId));
+  replace("README.md", (s) => {
+    let r = s.replaceAll(PLACEHOLDER_ID, folderId);
+    r = r.replaceAll(PLACEHOLDER_LOGICAL, logicalId);
+    return r;
+  });
 
   const oldTest = path.join(ROOT, "test", "example.test.ts");
   const newTest = path.join(ROOT, "test", `${folderId}.test.ts`);
   if (fs.existsSync(oldTest)) {
     let body = fs.readFileSync(oldTest, "utf8");
-    body = body.replaceAll(PLACEHOLDER_ID, folderId).replaceAll(PLACEHOLDER_LOGICAL, logicalId);
+    body = body
+      .replaceAll(`"${PLACEHOLDER_ID}"`, `"${cmdName}"`)
+      .replaceAll(PLACEHOLDER_ID, folderId)
+      .replaceAll(PLACEHOLDER_LOGICAL, logicalId)
+      .replaceAll(PLACEHOLDER_MSG, readyMsg)
+      .replaceAll(PLACEHOLDER_PERM, `${cmdName}.use`);
     fs.writeFileSync(newTest, body, "utf8");
     if (oldTest !== newTest) fs.unlinkSync(oldTest);
     console.log(`[rename] 已写入: test/${folderId}.test.ts`);
@@ -114,7 +128,7 @@ function main() {
   console.log(`\n[rename] 完成。新 id: ${folderId}（manifest id: ${logicalId}）`);
   console.log(`[rename] npm: ${pkgName}`);
   console.log("[rename] 接下来:");
-  console.log("          npm install && npm run typecheck");
+  console.log("          npm install && npm run typecheck && npm test");
   console.log(`          （主仓）sfmc mod install ${folderId} --from dir:${ROOT} --link`);
 }
 
