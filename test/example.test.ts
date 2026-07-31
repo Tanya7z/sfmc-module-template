@@ -4,15 +4,11 @@
  * 跑法：npm test（SDK minecraft-loader + createSandbox）
  */
 
+import { assertMsg, createSandbox, runCleanup } from "@sfmc-bds/sdk/testing";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import {
-  assertMsg,
-  createSandbox,
-  runCleanup,
-} from "@sfmc-bds/sdk/testing";
 
 import { DESCRIPTOR, MODULE_ID, PERM } from "../sapi/src/index.js";
 
@@ -49,8 +45,7 @@ test("PERM / 命令名与 manifest.configKey 对齐", () => {
   assert.ok(manifest.configKey, "manifest.configKey 必填");
   assert.equal(PERM, `${manifest.configKey}.use`);
   assert.ok(
-    Array.isArray(manifest.permissions) &&
-      manifest.permissions.includes(`config:read:${manifest.configKey}`),
+    Array.isArray(manifest.permissions) && manifest.permissions.includes(`config:read:${manifest.configKey}`),
     `manifest.permissions 应含 config:read:${manifest.configKey}`
   );
 });

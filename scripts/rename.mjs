@@ -61,9 +61,7 @@ function main() {
   const cmdName = folderId.replace(/-/g, "_");
   const displayName = (flags.name ?? folderId).trim();
   const scope = (flags.scope ?? "").replace(/^@/, "");
-  const pkgName = flags.official
-    ? `@sfmc-bds/module-${folderId}`
-    : `@${scope}/sfmc-module-${folderId}`;
+  const pkgName = flags.official ? `@sfmc-bds/module-${folderId}` : `@${scope}/sfmc-module-${folderId}`;
   const readyMsg = `${displayName}已就绪`;
 
   const replace = (file, replacer) => {
@@ -125,11 +123,18 @@ function main() {
     console.log(`[rename] 已写入: test/${folderId}.test.ts`);
   }
 
+  replace(".sfmc/sandbox-script.json", (s) => {
+    let r = s.replaceAll(`"!${PLACEHOLDER_ID}"`, `"!${cmdName}"`);
+    r = r.replaceAll(PLACEHOLDER_MSG, readyMsg);
+    return r;
+  });
+
   console.log(`\n[rename] 完成。新 id: ${folderId}（manifest id: ${logicalId}）`);
   console.log(`[rename] npm: ${pkgName}`);
   console.log("[rename] 接下来:");
   console.log("          npm install && npm run typecheck && npm test");
-  console.log(`          （主仓）sfmc mod install ${folderId} --from dir:${ROOT} --link`);
+  console.log(`          sfmc mod install ${folderId} --from dir:${ROOT} --link`);
+  console.log("          （在 SFMC 工作目录执行；扩展也可设 sfmc.root 后 Start Watch）");
 }
 
 main();

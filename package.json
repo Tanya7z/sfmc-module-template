@@ -4,6 +4,9 @@
   "type": "module",
   "description": "SFMC 模块骨架。改名：node scripts/rename.mjs <id> --scope <npm-user>",
   "main": "sapi/src/index.ts",
+  "exports": {
+    ".": "./sapi/src/index.ts"
+  },
   "files": [
     "sapi",
     "scripts",
@@ -12,9 +15,11 @@
     "LICENSE"
   ],
   "scripts": {
+    "build": "npm run typecheck",
     "typecheck": "tsc --noEmit -p sapi/tsconfig.json",
     "test": "node --test --import @sfmc-bds/sdk/testing/minecraft-loader --import tsx/esm test/*.test.ts",
-    "lint": "eslint sapi/**/*.ts"
+    "lint": "eslint \"sapi/**/*.ts\" \"test/**/*.ts\"",
+    "format": "prettier --write ."
   },
   "devDependencies": {
     "@minecraft/server": "2.10.0-beta.1.26.40-preview.30",
@@ -23,12 +28,14 @@
     "@minecraft/vanilla-data": "1.26.40-preview.30",
     "@sfmc-bds/eslint-plugin": "^0.1.0",
     "@sfmc-bds/sdk": "^0.2.0-beta.7",
-    "@types/node": "^26.1.2",
+    "@types/node": "^22.13.0",
     "@typescript-eslint/eslint-plugin": "^8.64.0",
     "@typescript-eslint/parser": "^8.64.0",
     "eslint": "^10.7.0",
-    "tsx": "^4.23.1",
-    "typescript": "^6.0.2"
+    "prettier": "^3.9.5",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
   },
   "peerDependencies": {
     "@sfmc-bds/sdk": ">=0.2.0"
