@@ -67,6 +67,18 @@ test("命令 example 触发后，玩家收到 Msg.info", async (t) => {
   assert.match(player.log[0]!, /^§f\[\*\] /);
 });
 
+test("createSandbox 后 Command.entries 含 example 且带 MODULE_ID", async (t) => {
+  const { Command, Permission } = await import("@sfmc-bds/sdk/sapi/runtime");
+  const sb = await createSandbox({ module: DESCRIPTOR });
+  t.after(() => sb.dispose());
+  const cmds = Command.entries().filter((e) => e.name === "example");
+  assert.equal(cmds.length, 1);
+  assert.equal(cmds[0]!.moduleId, MODULE_ID);
+  assert.equal(cmds[0]!.description, "示例命令");
+  const perms = Permission.entries().filter((e) => e.name === PERM);
+  assert.equal(perms.length, 1);
+});
+
 test("cleanup 不抛错", async () => {
   const r = await runCleanup(DESCRIPTOR);
   assert.equal(r.ok, true, `cleanup 抛出: ${r.error instanceof Error ? r.error.message : String(r.error)}`);

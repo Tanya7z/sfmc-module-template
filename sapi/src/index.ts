@@ -26,7 +26,8 @@ function registerCommands(): void {
       if (!player) return;
       Msg.info("示例模块已就绪", player);
     },
-    "示例命令"
+    "示例命令",
+    MODULE_ID
   );
 }
 
