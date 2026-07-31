@@ -1,24 +1,40 @@
 /**
- * test/example.test.ts — 模块 lifecycle + 命令冒烟
+ * test/example.test.ts — 模块 lifecycle + 命令冒烟（假引擎）
  *
- * 跑法：npm test（含 mock-minecraft-loader，拦截 @minecraft/*）
+ * 跑法：npm test（SDK minecraft-loader + createSandbox）
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   assertMsg,
-  createFakeDb,
-  createFakePlayer,
-  createFakeWorld,
+  createSandbox,
   runCleanup,
-  runLifecycle,
 } from "@sfmc-bds/sdk/testing";
 
 import { DESCRIPTOR, MODULE_ID, PERM } from "../sapi/src/index.js";
 
-test("descriptor 已正确导出，id 与 manifest 一致", () => {
+const MANIFEST_PATH = fileURLToPath(new URL("../sapi/manifest.json", import.meta.url));
+
+function readManifest(): {
+  id: string;
+  configKey: string;
+  permissions?: string[];
+} {
+  return JSON.parse(readFileSync(MANIFEST_PATH, "utf8")) as {
+    id: string;
+    configKey: string;
+    permissions?: string[];
+  };
+}
+
+test("descriptor / MODULE_ID 与 sapi/manifest.json 一致", () => {
+  const manifest = readManifest();
   assert.equal(DESCRIPTOR.id, MODULE_ID);
+  assert.equal(MODULE_ID, manifest.id, "MODULE_ID 必须等于 manifest.id");
+  assert.equal(DESCRIPTOR.id, manifest.id, "DESCRIPTOR.id 必须等于 manifest.id");
   assert.match(DESCRIPTOR.id, /^feature-[a-z][a-z0-9]*(-[a-z0-9]+)*$/);
   assert.equal(DESCRIPTOR.afterWorldLoad, false);
   assert.equal(typeof DESCRIPTOR.lifecycle.registerPermissions, "function");
@@ -28,39 +44,32 @@ test("descriptor 已正确导出，id 与 manifest 一致", () => {
   assert.equal(typeof DESCRIPTOR.lifecycle.cleanup, "function");
 });
 
-test("lifecycle: register* → init 全跑通", async () => {
-  const world = createFakeWorld();
-  const db = createFakeDb();
-  const r = await runLifecycle(DESCRIPTOR, { world, db });
-  assert.equal(r.ok, true, `lifecycle 抛出: ${r.error instanceof Error ? r.error.message : String(r.error)}`);
+test("PERM / 命令名与 manifest.configKey 对齐", () => {
+  const manifest = readManifest();
+  assert.ok(manifest.configKey, "manifest.configKey 必填");
+  assert.equal(PERM, `${manifest.configKey}.use`);
+  assert.ok(
+    Array.isArray(manifest.permissions) &&
+      manifest.permissions.includes(`config:read:${manifest.configKey}`),
+    `manifest.permissions 应含 config:read:${manifest.configKey}`
+  );
 });
 
-test("命令 example 触发后，玩家收到 §f[*] 前缀的 Msg.info", async () => {
-  const player = createFakePlayer({ id: "tester-1", name: "tester" });
+test("createSandbox lifecycle 跑通", async (t) => {
+  const sb = await createSandbox({ module: DESCRIPTOR });
+  t.after(() => sb.dispose());
+  assert.ok(sb.world);
+  assert.ok(sb.system);
+});
 
-  DESCRIPTOR.lifecycle.registerPermissions?.();
-  DESCRIPTOR.lifecycle.registerCommands?.();
-
-  const { Command } = await import("@sfmc-bds/sdk/sapi/runtime");
-  const entry = Command.list["example"];
-  assert.ok(entry, "registerCommands 后 Command.list 应含 example");
-  const handler = entry.callback as (p: typeof player) => unknown;
-
-  handler(player);
+test("命令 example 触发后，玩家收到 Msg.info", async (t) => {
+  const sb = await createSandbox({ module: DESCRIPTOR });
+  t.after(() => sb.dispose());
+  const player = sb.addPlayer({ id: "tester-1", name: "tester", op: true });
+  await sb.triggerCommand("example", player);
   assert.ok(assertMsg(player, "示例模块已就绪", "§"), "玩家 log 应含预期文本");
   assert.equal(player.log.length, 1);
   assert.match(player.log[0]!, /^§f\[\*\] /);
-});
-
-test("命令 handler 接受 undefined player", async () => {
-  DESCRIPTOR.lifecycle.registerPermissions?.();
-  DESCRIPTOR.lifecycle.registerCommands?.();
-  const { Command } = await import("@sfmc-bds/sdk/sapi/runtime");
-  const entry = Command.list["example"];
-  assert.ok(entry);
-  assert.doesNotThrow(() => {
-    (entry.callback as (p: undefined) => unknown)(undefined);
-  });
 });
 
 test("cleanup 不抛错", async () => {

@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit -p sapi/tsconfig.json",
-    "test": "node --test --import ./test/mock-minecraft-loader.mjs --import tsx/esm test/*.test.ts",
+    "test": "node --test --import @sfmc-bds/sdk/testing/minecraft-loader --import tsx/esm test/*.test.ts",
     "lint": "eslint sapi/**/*.ts"
   },
   "devDependencies": {
