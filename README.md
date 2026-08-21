@@ -1,3 +1,4 @@
+﻿> **已弃用**：请改用 `npm create @sfmc-bds/module@latest`（包 `@sfmc-bds/create-module`）。本仓库仅作历史存档。
 # sfmc-module-example
 
 SFMC SAPI 模块模板。clone 后先改名，再在本机用扩展与假引擎开发；真机联调时把模块 link 进 SFMC **工作目录**（含 `configs/`、`modules/`，不必是平台源码仓）。
